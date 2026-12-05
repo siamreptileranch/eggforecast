@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SRR Egg Hatch Forecast</title>
+<meta name="theme-color" content="#1877f2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --blue:#1877f2; --blue-bg:#e7f0fd; --bg:#f0f2f5; --card:#fff; --text:#1c1e21; --muted:#606770; --faint:#8a8d91;
+    --line:#dadde1; --line2:#eceef1; --red:#d93025; --red-bg:#fdeced; --green:#188038; --green-bg:#e6f4ea; --amber:#b06000; --amber-bg:#fef7e0;
+    --s0:#2a78d6; --s1:#eb6834; --s2:#1baf7a; --s3:#eda100; --s4:#e87ba4;
+  }
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:Inter,'Noto Sans Myanmar',system-ui,sans-serif;font-size:15px;-webkit-tap-highlight-color:transparent}
+  button,input,select{font:inherit;color:inherit}
+  .my{font-family:'Noto Sans Myanmar',Inter,sans-serif}
+  .topbar{position:sticky;top:0;z-index:20;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  header{background:var(--blue);color:#fff;padding:11px 16px}
+  .hrow{display:flex;align-items:center;gap:10px;max-width:1080px;margin:0 auto}
+  .htitle{flex:1;min-width:0}
+  .htitle b{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .htitle span{display:block;font-size:12px;opacity:.9}
+  .pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:14px;background:rgba(255,255,255,.18);white-space:nowrap}
+  .pill .dot{width:8px;height:8px;border-radius:50%;background:#9be29b}.pill.off .dot{background:#ffb4ab}.pill.busy .dot{background:#ffe08a}
+  .iconbtn{background:rgba(255,255,255,.18);border:0;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:17px;flex:none}
+  nav.tabs{background:#fff;border-bottom:1px solid var(--line)}
+  .tabsin{display:flex;max-width:1080px;margin:0 auto}
+  .tab{flex:1;border:0;background:none;padding:9px 6px 7px;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent}
+  .tab b{display:block;font-size:13px;font-weight:600}.tab small{display:block;font-size:10.5px}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+  main{max-width:1080px;margin:0 auto;padding:14px 16px 110px}
+  .card{background:var(--card);border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08);padding:14px 16px;margin-bottom:14px}
+  .card h2{margin:0;font-size:16px;font-weight:700}
+  .sub{font-size:12px;color:var(--muted);margin-top:2px}
+  label.l{display:block;font-weight:600;font-size:12.5px;margin-bottom:4px}
+  label.l small{font-weight:500;color:var(--muted);margin-left:4px}
+  input[type=text],input[type=date],input[type=time],input[type=number],input[type=url],select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none;font-size:15px}
+  input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,119,242,.15)}
+  .grid4{display:grid;grid-template-columns:1.2fr 1.4fr 1fr 1fr;gap:10px}
+  @media(max-width:600px){.grid4{grid-template-columns:1fr 1fr}}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer;background:var(--bg);line-height:1.2}
+  .btn.primary{background:var(--blue);color:#fff}.btn.danger{background:var(--red-bg);color:var(--red)}.btn.sm{padding:6px 10px;font-size:13px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;font-weight:600;cursor:pointer}
+  .chip.on{border-color:var(--blue);background:var(--blue-bg);color:var(--blue)}
+  .sz{min-width:44px;text-align:center}
+  .sz.on{color:#fff;border-color:transparent}
+  /* entry lines (one per group, like a paper row) */
+  .lines{margin-top:12px}
+  .ln{display:grid;grid-template-columns:110px 1fr 128px 128px 34px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line2)}
+  .ln .hd{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase}
+  .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+  .step button{border:0;background:var(--bg);width:34px;height:38px;font-size:18px;font-weight:700;cursor:pointer}
+  .step input{border:0;text-align:center;font-weight:800;font-size:16px;padding:6px 0;width:100%;min-width:0}
+  .step input:focus{box-shadow:none}
+  .x{background:none;border:0;color:var(--faint);font-size:20px;cursor:pointer}
+  .ln .ml{display:none}
+  @media(max-width:600px){.lnh{display:none!important}.ln{grid-template-columns:1fr 1fr;row-gap:6px;position:relative;padding-top:12px}.ln .ml{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:3px}
+    .ln .gcell{grid-column:1/-1;padding-right:40px}.ln .szc{grid-column:1/-1}.ln .x{position:absolute;top:30px;right:0}}
+  .recent{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);box-shadow:0 -2px 10px rgba(0,0,0,.08);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+  .savebar .in{max-width:1080px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .savebar .tot{flex:1;font-size:13px;color:var(--muted)}.savebar .tot b{color:var(--text);font-size:17px}
+  /* graphs */
+  .filters{background:#fff;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .frow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .flbl{font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase;min-width:70px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}}
+  .kpi{background:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .kpi .v{font-size:28px;font-weight:800;line-height:1.1}.kpi .v small{font-size:13px;color:var(--muted);font-weight:600}
+  .kpi .l{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;margin-top:3px}
+  .kpi .d{font-size:12px;margin-top:3px}
+  .up{color:var(--red)}.down{color:var(--green)}.flat{color:var(--muted)}
+  .legend{display:flex;gap:12px;font-size:12px;color:var(--muted);margin:8px 0 2px;flex-wrap:wrap}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .chart{position:relative}.chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .tip{position:absolute;pointer-events:none;background:#1c1e21;color:#fff;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5;white-space:nowrap;opacity:0;z-index:5}
+  .trend{font-size:12.5px;font-weight:600;margin-top:6px}
+  .gridc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:900px){.gridc{grid-template-columns:1fr}}
+  .gridc .card{margin-bottom:0}
+  .br{display:grid;grid-template-columns:minmax(70px,38%) 1fr 48px;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
+  .br .lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .br .tr{height:14px;background:var(--bg);border-radius:4px;overflow:hidden}.br .tr div{height:100%;border-radius:4px}
+  .br .n{text-align:right;font-weight:700}
+  table.t{width:100%;border-collapse:collapse;font-size:13px}
+  .t th{text-align:right;font-size:10.5px;text-transform:uppercase;color:var(--muted);padding:7px 8px;border-bottom:2px solid var(--line);background:#f8f9fa;white-space:nowrap}
+  .t td{padding:7px 8px;border-bottom:1px solid var(--line2);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .t th:first-child,.t td:first-child{text-align:left}
+  @media(max-width:600px){.t th,.t td{padding:7px 4px}.t th{font-size:9.5px}.day .t td:nth-child(2){white-space:normal}.t .btn.sm{padding:4px 7px}}
+  .t tr.tot td{font-weight:800;background:#fffbeb}
+  .day{background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.08);margin-bottom:10px;overflow:hidden}
+  .dayh{padding:9px 14px;background:var(--blue-bg);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .dayh b{color:var(--blue)}.dayh span{font-size:12px;color:var(--muted)}
+  .tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;border-radius:10px;padding:1px 8px}
+  .empty{text-align:center;color:var(--muted);padding:30px}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:flex-end;justify-content:center}
+  .modal-bg.show{display:flex}
+  .modal{background:#fff;width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  @media(min-width:640px){.modal-bg{align-items:center}.modal{border-radius:16px}}
+  .actions{display:flex;gap:8px;margin-top:14px}.actions .btn{flex:1}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(150px);opacity:0;background:#1c1e21;color:#fff;padding:11px 18px;border-radius:10px;font-weight:600;font-size:14px;z-index:60;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:480px){.grid2{grid-template-columns:1fr}}
+  .note{background:var(--amber-bg);color:var(--amber);border-radius:8px;padding:8px 10px;font-size:13px;font-weight:600;margin-top:10px}
+  .note.red{background:var(--red-bg);color:var(--red)}
+  .preview{margin-top:12px;background:#f8f9fb;border-radius:10px;padding:10px 12px}
+  .pv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media(max-width:560px){.pv{grid-template-columns:1fr 1fr}}
+  .pvi{display:flex;gap:7px;align-items:flex-start}.pvi .sw{margin-top:6px;flex:none}
+  .pvi b{display:block;font-size:20px;font-weight:800;line-height:1.15}.pvi small{display:block;font-size:11.5px;color:var(--muted)}
+  .due{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line2);flex-wrap:wrap}
+  .due.late .dl b{color:var(--red)}
+  .dl{flex:1;min-width:220px}.dr{display:flex;gap:6px;align-items:center}.dr input{width:110px;font-weight:700}
+  .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:10px;padding:1px 8px;background:var(--blue-bg);color:var(--blue);vertical-align:1px}
+  .badge.red{background:var(--red-bg);color:var(--red)}.badge.amber{background:var(--amber-bg);color:var(--amber)}
+  .good{color:var(--green);font-weight:700}.warn{color:var(--amber);font-weight:700}.bad{color:var(--red);font-weight:700}
+  .ln2{display:inline-block;width:16px;height:0;border-top:2px dashed;margin-right:5px;vertical-align:3px}
+  .gridc2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:900px){.gridc2{grid-template-columns:1fr}}
+  .gridc2 .card{margin-bottom:0}
+  .mbar{display:flex;align-items:center;gap:6px;min-width:150px}.mbar div{height:12px;border-radius:0 4px 4px 0;min-width:2px}.mbar span{font-weight:700;font-size:12.5px}
+  .t.sheet tr.pair td{background:#eef4fd;font-weight:700;font-size:12px;color:#1d4f91}
+  .t.sheet tr.future td{color:#5b6573}
+  .t.sheet td:first-child,.t.sheet th:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 var(--line2)}
+  .t.sheet th:first-child{background:#f8f9fa}.t.sheet tr.pair td:first-child{background:#eef4fd}.t.sheet tr.tot td:first-child{background:#fffbeb}
+  .t th small{font-weight:500;text-transform:none}
+  a{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="topbar">
+<header><div class="hrow">
+  <div class="htitle"><b>🥚 BD Egg Hatch Forecast</b><span class="my">ပုတ်သင်ညို ဥ ပေါက်နှုန်း ခန့်မှန်းချက်</span></div>
+  <span id="syncPill" class="pill off"><span class="dot"></span><span id="syncText">Offline</span></span>
+  <button class="iconbtn" id="btnSettings" title="Settings">⚙</button>
+</div></header>
+<nav class="tabs"><div class="tabsin">
+  <button class="tab active" data-tab="enter"><b>📝 Enter</b><small class="my">ထည့်ရန်</small></button>
+  <button class="tab" data-tab="forecast"><b>📈 Forecast</b><small class="my">ခန့်မှန်းချက်</small></button>
+  <button class="tab" data-tab="table"><b>📋 Table</b><small class="my">ဇယား</small></button>
+</div></nav>
+</div>
+
+<main>
+  <!-- ═════════ ENTER ═════════ -->
+  <section id="tab-enter">
+    <div class="card">
+      <h2>🥚 Eggs collected this week</h2>
+      <div class="sub my">ဒီအပတ် စုဆောင်းရရှိသော ဥ အရေအတွက်</div>
+      <div id="editNote"></div>
+      <div class="grid4" style="margin-top:12px">
+        <div><label class="l">Week start <small class="my">အပတ်စ</small></label><input type="date" id="fStart"></div>
+        <div><label class="l">Week end <small class="my">အပတ်ဆုံး</small></label><input type="date" id="fEnd"></div>
+        <div><label class="l">Boxes <small class="my">ဘူး</small></label><input type="number" min="0" id="fBoxes" inputmode="numeric" placeholder="0"></div>
+        <div><label class="l">Eggs collected <small class="my">ဥ</small></label><input type="number" min="0" id="fEggs" inputmode="numeric" placeholder="0"></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label class="l">Expected hatch date <small class="my">ပေါက်မည့်ရက်</small></label><input type="date" id="fHatch"><div class="hint" id="hatchHint"></div></div>
+        <div><label class="l">Notes <small class="my">မှတ်ချက်</small></label><input type="text" id="fNotes" placeholder="optional"></div>
+      </div>
+      <div class="preview" id="preview"></div>
+      <div class="actions"><button class="btn" id="btnClear">Clear</button><button class="btn primary" id="btnSaveWeek">☁️ Save week</button></div>
+    </div>
+
+    <div class="card">
+      <h2>🐣 Hatched this week</h2>
+      <div class="sub my">ဒီအပတ် ပေါက်လာသော အကောင်ရေ — ဥစုဆောင်းခဲ့သည့် အပတ်အလိုက်</div>
+      <div id="dueList" style="margin-top:10px"></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
+        <span class="hint" style="margin:0">Another week:</span>
+        <select id="otherWeek" style="width:auto;flex:1;min-width:200px"></select>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ FORECAST ═════════ -->
+  <section id="tab-forecast" style="display:none">
+    <div class="filters">
+      <div class="frow"><span class="flbl">Forecast with</span><div class="chips" id="fRate"></div></div>
+      <div class="frow"><span class="flbl">Show</span><div class="chips" id="fRange"></div></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card" id="gcCard"><h2>📈 Groups compared — boxes &amp; eggs collected</h2>
+      <div class="sub">From the boxes logged in the Egg &amp; Hatchlings Overview (📝 Daily Entry) · one line per breeding group · <span class="my">အုပ်စုအလိုက် ဥသေတ္တာ နှင့် ဥ နှိုင်းယှဉ်ချက်</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+        <div class="frow"><span class="flbl">Period <small class="my" style="text-transform:none">ကာလ</small></span><div class="chips" id="gcPeriod"></div></div>
+        <div class="frow"><span class="flbl">Show <small class="my" style="text-transform:none">ပြရန်</small></span><div class="chips" id="gcMetric"></div></div>
+        <div class="frow"><span class="flbl">Groups <small class="my" style="text-transform:none">အုပ်စု</small></span><div class="chips" id="gcGroups"></div></div>
+      </div>
+      <div class="hint" id="gcNote"></div>
+      <div class="chart" id="cG" style="margin-top:6px"></div><div class="trend" id="trG"></div>
+      <div style="overflow-x:auto;margin-top:10px"><table class="t" id="tG"></table></div>
+      <div class="hint" id="gcFoot"></div>
+    </div>
+    <div class="card"><h2>🐣 Hatchlings by hatch week — actual vs forecast</h2>
+      <div class="sub">Each point is one week of collected eggs, placed on its expected hatch date. Dashed = forecast · solid green = actually hatched.</div>
+      <div class="legend" id="lgA"></div><div class="chart" id="cA"></div><div class="trend" id="trA"></div></div>
+    <div class="card"><h2>📅 Coming up — next hatches &amp; sales</h2>
+      <div class="sub" id="sUp"></div>
+      <div style="overflow-x:auto;margin-top:8px"><table class="t" id="tUp"></table></div></div>
+    <div class="card"><h2>📊 Hatch rate every 2 weeks</h2>
+      <div class="sub">Hatched ÷ eggs collected, for each 2-week pair (same as column E in your sheet)</div>
+      <div class="legend" id="lgB"></div><div class="chart" id="cB"></div><div class="trend" id="trB"></div></div>
+    <div class="gridc2">
+      <div class="card"><h2>🥚 Eggs collected per week</h2><div class="sub" id="sC"></div><div class="chart" id="cC"></div><div class="trend" id="trC"></div></div>
+      <div class="card"><h2>📦 Eggs per box</h2><div class="sub" id="sD"></div><div class="chart" id="cD"></div><div class="trend" id="trD"></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h2>🗓 By month collected</h2><div class="sub">Eggs collected in each month, and how many of those eggs hatched</div>
+      <div style="overflow-x:auto;margin-top:8px"><table class="t" id="tMonth"></table></div></div>
+  </section>
+
+  <!-- ═════════ TABLE ═════════ -->
+  <section id="tab-table" style="display:none">
+    <div class="card"><h2>📋 Collected eggs — hatch forecast</h2>
+      <div class="sub">Same layout as your Excel sheet · tap ✏️ to change a week · <button class="btn sm" id="btnCsv">⬇ CSV</button></div>
+      <div style="overflow-x:auto;margin-top:8px"><table class="t sheet" id="tSheet"></table></div></div>
+  </section>
+</main>
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════ CONFIG ═══════ */
+var CONFIG = { APPS_SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxz8SHTgu_IPt9nL43OUhpY7D-cE7UBSbszlnV262CjGKGtC-hSL7YLEXbRfPMJ8VDI/exec', PING_MS: 4000, FULL_MS: 60000 };
+var APP_VERSION = 'v1 · 2026-10-08';
+
+/* ═══════ state & constants ═══════ */
+var STORE = 'srr_eggfc_v1', PREF = 'srr_eggfc_prefs';
+// fixed series colours (validated palette, always the same meaning)
+var C_EGGS = '#2a78d6', C_REAL = '#eb6834', C_HATCH = '#1baf7a', C_HI = '#eda100', C_LO = '#e87ba4';
+var state = { entries: [], queue: [], sig: '' };
+var prefs = { url: '', hatchDays: 68, sell1: 3, sell2: 5, hi: 75, lo: 50, window: 8 };
+var ui = { tab: 'enter', rate: 'real', range: 'near', editId: null };
+var serverMod = 0, lastFull = 0, lastOk = 0, lastErr = '', syncing = false, pulling = false, pinging = false, jsonpN = 0, toastT = null;
+
+/* ═══════ helpers ═══════ */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function uid(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function today() { return ymd(new Date()); }
+function pd(s) { var p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function addDays(s, n) { var d = pd(s); d.setDate(d.getDate() + n); return ymd(d); }
+function daysBetween(a, b) { return Math.round((pd(b) - pd(a)) / 86400000); }
+function mondayOf(s) { var d = pd(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); }
+var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function fmtDay(s) { var d = pd(s); return WD[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; }
+function fmtDate(s) { var d = pd(s); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+function fmtShort(s) { var d = pd(s); return d.getDate() + ' ' + MON[d.getMonth()]; }
+function fmtWeek(r) { var a = pd(r.weekStart), b = pd(r.weekEnd); return a.getDate() + (a.getMonth() !== b.getMonth() ? ' ' + MON[a.getMonth()] : '') + '–' + b.getDate() + ' ' + MON[b.getMonth()]; }
+function fmtN(n) { return Math.round(n).toLocaleString('en-US'); }
+function pct(x) { return (x * 100).toFixed(1).replace(/\.0$/, '') + '%'; }
+function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function toast(m) { var t = $('toast'); t.innerHTML = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2600); }
+function openModal(h) { $('modal').innerHTML = h; $('modalBg').classList.add('show'); }
+function closeModal() { $('modalBg').classList.remove('show'); }
+
+/* ═══════ storage ═══════ */
+function load() {
+  try { var s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s) state = Object.assign(state, s); } catch (e) {}
+  try { var p = JSON.parse(localStorage.getItem(PREF) || 'null'); if (p) prefs = Object.assign(prefs, p); } catch (e) {}
+  if (!Array.isArray(state.entries)) state.entries = [];
+  if (!Array.isArray(state.queue)) state.queue = [];
+}
+function saveState() { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} }
+function savePrefs() { try { localStorage.setItem(PREF, JSON.stringify(prefs)); } catch (e) {} }
+function apiUrl() { return (prefs.url || CONFIG.APPS_SCRIPT_URL || '').trim(); }
+
+/* ═══════ sync (ping → download only when something changed) ═══════ */
+function setSync(k, t) { $('syncPill').className = 'pill ' + k; $('syncText').textContent = t; }
+function pill() {
+  if (!apiUrl()) return setSync('off', 'Not connected');
+  if (!navigator.onLine) return setSync('off', 'Offline' + (state.queue.length ? ' · ' + state.queue.length + ' waiting' : ''));
+  if (syncing) return setSync('busy', 'Saving…');
+  if (state.queue.length) return setSync('busy', state.queue.length + ' waiting');
+  if (lastErr) return setSync('off', 'Sync error');
+  if (!lastOk) return setSync('busy', 'Connecting…');
+  var t = new Date(lastOk); setSync('', 'Synced ' + pad(t.getHours()) + ':' + pad(t.getMinutes()));
+}
+function jsonp(url) {
+  return new Promise(function (res, rej) {
+    var cb = '__egg' + (++jsonpN), s = document.createElement('script');
+    var tm = setTimeout(function () { done(); rej(new Error('JSONP timeout')); }, 25000);
+    function done() { clearTimeout(tm); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); }
+    window[cb] = function (d) { done(); res(d); }; s.onerror = function () { done(); rej(new Error('JSONP failed')); };
+    s.src = url + '&cbparam=' + cb; document.head.appendChild(s);
+  });
+}
+function api(action, payload) {
+  var b = apiUrl(); if (!b) return Promise.reject(new Error('No Apps Script URL'));
+  var url = b + (b.indexOf('?') >= 0 ? '&' : '?') + 'action=' + action + (payload !== undefined ? '&payload=' + encodeURIComponent(JSON.stringify(payload)) : '') + '&t=' + Date.now();
+  return fetch(url, { redirect: 'follow' }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .catch(function () { return jsonp(url); })
+    .then(function (d) { if (!d || d.ok !== true) throw new Error((d && d.error) || 'Bad response'); return d; });
+}
+function chunks(list) {
+  var out = [], cur = [];
+  list.forEach(function (it) { var t = cur.concat([it]); if (cur.length && encodeURIComponent(JSON.stringify(t)).length > 5000) { out.push(cur); cur = [it]; } else cur = t; });
+  if (cur.length) out.push(cur); return out;
+}
+function enqueue(op, payload) {
+  if (Array.isArray(payload)) chunks(payload).forEach(function (c) { state.queue.push({ op: op, payload: c }); });
+  else state.queue.push({ op: op, payload: payload });
+  saveState(); flush().then(function () { if (!state.queue.length) pull(false); });
+}
+function flush() {
+  pill();
+  if (syncing || !apiUrl() || !navigator.onLine || !state.queue.length) return Promise.resolve();
+  syncing = true; pill();
+  var job = state.queue[0];
+  return api(job.op, job.payload).then(function () { state.queue.shift(); saveState(); syncing = false; if (state.queue.length) return flush(); pill(); })
+    .catch(function (e) {
+      syncing = false; var m = String(e && e.message || e);
+      if (!/JSONP|HTTP|Failed to fetch|NetworkError|Load failed|timeout/i.test(m)) { job.tries = (job.tries || 0) + 1; if (job.tries >= 3) { state.queue.shift(); toast('Could not save: ' + esc(m.slice(0, 60))); } saveState(); }
+      lastErr = m; pill();
+    });
+}
+function sig(list) { var s = list.map(function (e) { return e.id + ':' + e.updatedAt; }).sort().join(','), h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return list.length + '/' + h; }
+function pull(force) {
+  if (!apiUrl() || !navigator.onLine) { pill(); return Promise.resolve(); }
+  if (pulling) return Promise.resolve();
+  pulling = true;
+  return flush().then(function () {
+    if (state.queue.length) return;
+    return api('list').then(function (d) {
+      if (!Array.isArray(d.entries)) throw new Error('Incomplete response');
+      if (state.queue.length) return;
+      lastOk = lastFull = Date.now(); lastErr = ''; serverMod = d.lastModified || 0;
+      var s = sig(d.entries); if (!force && s === state.sig) return;
+      state.entries = d.entries.map(norm); state.sig = s; saveState(); renderAll();
+    });
+  }).catch(function (e) { lastErr = String(e && e.message || e); }).then(function () { pulling = false; pill(); });
+}
+function ping() {
+  if (document.hidden || !apiUrl() || !navigator.onLine || pinging || pulling) return;
+  if (state.queue.length) { flush().then(function () { if (!state.queue.length) pull(false); }); return; }
+  if (Date.now() - lastFull > CONFIG.FULL_MS) { pull(false); return; }
+  pinging = true;
+  api('ping').then(function (d) { lastOk = Date.now(); lastErr = ''; if (d.lastModified && d.lastModified !== serverMod) return pull(false); })
+    .catch(function (e) { lastErr = String(e && e.message || e); }).then(function () { pinging = false; pill(); });
+}
+
+function norm(e) {
+  e.boxes = num(e.boxes); e.eggs = num(e.eggs);
+  e.hatched = (e.hatched === '' || e.hatched === null || e.hatched === undefined) ? '' : num(e.hatched);
+  ['weekStart', 'weekEnd', 'hatchDate'].forEach(function (k) { e[k] = String(e[k] || '').slice(0, 10); });
+  return e;
+}
+
+/* ═══════ the maths (one place, used by every screen) ═══════ */
+function weeks() { return state.entries.slice().sort(function (a, b) { return a.weekStart < b.weekStart ? -1 : 1; }); }
+function hasHatch(r) { return r.hatched !== ''; }
+// a week "counts" for the real hatch rate once its hatch week has arrived and the number is entered
+function counted(r) { return hasHatch(r) && r.hatchDate <= addDays(today(), 6); }
+function early(r) { return hasHatch(r) && r.hatchDate > addDays(today(), 6); }
+function sellDate(r, wk) { return addDays(r.hatchDate, 7 * wk); }
+function rates() {
+  var done = weeks().filter(counted).sort(function (a, b) { return a.hatchDate < b.hatchDate ? -1 : 1; });
+  function pool(list) { var h = 0, e = 0; list.forEach(function (r) { h += r.hatched; e += r.eggs; }); return e ? h / e : 0; }
+  var recent = done.slice(-prefs.window);
+  return { all: pool(done), recent: pool(recent), nRecent: recent.length, nAll: done.length, recentFrom: recent[0], recentTo: recent[recent.length - 1] };
+}
+function useRate(R) { return ui.rate === 'hi' ? prefs.hi / 100 : ui.rate === 'lo' ? prefs.lo / 100 : ui.rate === 'all' ? R.all : R.recent; }
+function rateName(R) { return ui.rate === 'hi' ? prefs.hi + '%' : ui.rate === 'lo' ? prefs.lo + '%' : ui.rate === 'all' ? 'all-time rate ' + pct(R.all) : 'your real rate ' + pct(R.recent); }
+function pairs(list) {   // 2-week pairs, like the "EVERY 2 WEEKS" rows in the sheet
+  var out = []; for (var i = 0; i < list.length; i += 2) out.push(list.slice(i, i + 2)); return out;
+}
+
+/* ═══════ ENTER ═══════ */
+function defaultStart() {
+  var w = weeks(), t = today();
+  if (w.length) { var next = addDays(w[w.length - 1].weekEnd, 1); if (next <= addDays(t, 7)) return next; }
+  return mondayOf(t);
+}
+function findWeek(start) { return state.entries.filter(function (e) { return e.weekStart === start; })[0]; }
+function fillForm(start) {
+  var r = findWeek(start);
+  ui.editId = r ? r.id : null;
+  $('fStart').value = start;
+  $('fEnd').value = r ? r.weekEnd : addDays(start, 6);
+  $('fBoxes').value = r ? r.boxes : '';
+  $('fEggs').value = r ? r.eggs : '';
+  $('fHatch').value = r ? r.hatchDate : addDays(start, +prefs.hatchDays);
+  $('fNotes').value = r ? r.notes || '' : '';
+  $('editNote').innerHTML = r ? '<div class="note">✏️ This week is already saved — you are changing it.</div>' : '';
+  renderPreview();
+}
+function renderPreview() {
+  var eggs = num($('fEggs').value), boxes = num($('fBoxes').value), h = $('fHatch').value, R = rates();
+  $('hatchHint').textContent = h ? fmtDay(h) + ' · ' + daysBetween($('fStart').value || h, h) + ' days after week start' : '';
+  if (!eggs) { $('preview').innerHTML = '<div class="hint">Enter the eggs collected to see the forecast.</div>'; return; }
+  var s1 = h ? addDays(h, 7 * prefs.sell1) : '', s2 = h ? addDays(h, 7 * prefs.sell2) : '';
+  $('preview').innerHTML = '<div class="pv">' +
+    pv(fmtN(eggs), 'Total 100%', C_EGGS) + pv(fmtN(eggs * R.recent), 'Your real rate ' + pct(R.recent), C_REAL) +
+    pv(fmtN(eggs * prefs.hi / 100), prefs.hi + '%', C_HI) + pv(fmtN(eggs * prefs.lo / 100), prefs.lo + '%', C_LO) + '</div>' +
+    '<div class="hint">' + (boxes ? '≈ ' + (eggs / boxes).toFixed(1) + ' eggs per box · ' : '') +
+    (h ? 'Hatch <b>' + fmtDay(h) + '</b> · Sell 7 g <b>' + fmtDay(s1) + '</b> · Sell 13 g <b>' + fmtDay(s2) + '</b>' : '') + '</div>';
+}
+function pv(v, l, c) { return '<div class="pvi"><div class="sw" style="background:' + c + '"></div><div><b>' + v + '</b><small>' + l + '</small></div></div>'; }
+function saveWeek() {
+  var start = $('fStart').value, end = $('fEnd').value, hatch = $('fHatch').value, eggs = $('fEggs').value, boxes = $('fBoxes').value;
+  if (!start || !end) return toast('Choose the week');
+  if (end < start) return toast('Week end is before week start');
+  if (eggs === '' || num(eggs) <= 0) { $('fEggs').focus(); return toast('Enter the eggs collected · ဥ အရေအတွက်ထည့်ပါ'); }
+  if (!hatch) return toast('Choose the expected hatch date');
+  var old = ui.editId ? state.entries.filter(function (e) { return e.id === ui.editId; })[0] : null;
+  var now = Date.now();
+  var rec = { id: old ? old.id : uid('w'), weekStart: start, weekEnd: end, hatchDate: hatch, boxes: num(boxes), eggs: num(eggs), hatched: old ? old.hatched : '', notes: $('fNotes').value.trim(), createdAt: old ? old.createdAt : now, updatedAt: now };
+  upsertLocal(rec); enqueue('saveEntries', [rec]);
+  toast('✓ Saved week ' + fmtWeek(rec) + ' · ' + fmtN(rec.eggs) + ' eggs');
+  fillForm(defaultStart()); renderAll();
+}
+function upsertLocal(rec) {
+  var i = -1; state.entries.forEach(function (e, k) { if (e.id === rec.id) i = k; });
+  if (i >= 0) state.entries[i] = norm(Object.assign({}, rec)); else state.entries.push(norm(Object.assign({}, rec)));
+  saveState();
+}
+function renderDue() {
+  var t = today(), R = rates();
+  var due = weeks().filter(function (r) { return !hasHatch(r) && r.hatchDate <= addDays(t, 7); }).sort(function (a, b) { return a.hatchDate < b.hatchDate ? -1 : 1; });
+  var html = due.map(function (r) {
+    var late = r.hatchDate < addDays(t, -7);
+    return '<div class="due' + (late ? ' late' : '') + '" data-id="' + r.id + '">' +
+      '<div class="dl"><b>Hatch ' + fmtDay(r.hatchDate) + '</b>' + (late ? ' <span class="badge red">⚠ overdue</span>' : r.hatchDate <= t ? ' <span class="badge amber">due</span>' : ' <span class="badge">this week</span>') +
+      '<div class="hint" style="margin:2px 0 0">Eggs collected ' + fmtWeek(r) + ' · <b>' + fmtN(r.eggs) + '</b> eggs · expect ≈ ' + fmtN(r.eggs * R.recent) + ' (' + prefs.hi + '%: ' + fmtN(r.eggs * prefs.hi / 100) + ')</div></div>' +
+      '<div class="dr"><input type="number" min="0" inputmode="numeric" placeholder="hatched" data-hatch="' + r.id + '"><button class="btn primary sm" data-savehatch="' + r.id + '">Save</button></div></div>';
+  }).join('');
+  var bad = weeks().filter(early);
+  var recentDone = weeks().filter(counted).sort(function (a, b) { return a.updatedAt < b.updatedAt ? 1 : -1; }).slice(0, 3);
+  if (!due.length) html = '<div class="hint">Nothing waiting — no week is due to hatch in the next 7 days.</div>';
+  if (recentDone.length) html += '<div class="hint" style="margin-top:12px">Last entered: ' + recentDone.map(function (r) { return '<a href="#" data-edit="' + r.id + '">' + fmtShort(r.hatchDate) + ': ' + fmtN(r.hatched) + ' (' + pct(r.hatched / r.eggs) + ')</a>'; }).join(' · ') + '</div>';
+  if (bad.length) html += '<div class="note red">⚠ ' + bad.map(function (r) { return '<a href="#" data-edit="' + r.id + '">eggs ' + fmtWeek(r) + ': ' + fmtN(r.hatched) + ' hatched</a>'; }).join(', ') + ' — entered before the hatch date (' + bad.map(function (r) { return fmtShort(r.hatchDate); }).join(', ') + '). Not counted until then. Please check.</div>';
+  $('dueList').innerHTML = html;
+  $('otherWeek').innerHTML = '<option value="">Pick a week to enter / fix hatched…</option>' + weeks().slice().reverse().map(function (r) {
+    return '<option value="' + r.id + '">Collected ' + fmtWeek(r) + ' ' + r.weekStart.slice(0, 4) + ' → hatch ' + fmtShort(r.hatchDate) + (hasHatch(r) ? ' · ' + fmtN(r.hatched) + ' hatched' : '') + '</option>';
+  }).join('');
+}
+function saveHatch(id, val) {
+  var r = state.entries.filter(function (e) { return e.id === id; })[0]; if (!r) return;
+  if (val === '' || isNaN(parseFloat(val)) || parseFloat(val) < 0) return toast('Enter how many hatched');
+  var rec = Object.assign({}, r, { hatched: num(val), updatedAt: Date.now() });
+  upsertLocal(rec); enqueue('saveEntries', [rec]);
+  toast('✓ ' + fmtN(rec.hatched) + ' hatched · ' + pct(rec.hatched / rec.eggs) + ' of ' + fmtN(rec.eggs) + ' eggs');
+  renderAll();
+}
+
+/* ═══════ edit modal (any week) ═══════ */
+function editWeek(id) {
+  var r = state.entries.filter(function (e) { return e.id === id; })[0]; if (!r) return;
+  openModal('<h3 style="margin:0 0 4px">✏️ Week ' + fmtWeek(r) + ' ' + r.weekStart.slice(0, 4) + '</h3>' +
+    (early(r) ? '<div class="note red">⚠ Hatched number entered but the hatch date (' + fmtDate(r.hatchDate) + ') has not come yet. It is left out of the hatch rate until then — please check it.</div>' : '') +
+    '<div class="grid2" style="margin-top:10px"><div><label class="l">Week start</label><input type="date" id="eStart" value="' + r.weekStart + '"></div><div><label class="l">Week end</label><input type="date" id="eEnd" value="' + r.weekEnd + '"></div>' +
+    '<div><label class="l">Boxes</label><input type="number" min="0" id="eBoxes" value="' + r.boxes + '"></div><div><label class="l">Eggs collected</label><input type="number" min="0" id="eEggs" value="' + r.eggs + '"></div>' +
+    '<div><label class="l">Expected hatch</label><input type="date" id="eHatch" value="' + r.hatchDate + '"></div><div><label class="l">Actual hatched <small>(blank = not yet)</small></label><input type="number" min="0" id="eHatched" value="' + (hasHatch(r) ? r.hatched : '') + '"></div></div>' +
+    '<label class="l" style="margin-top:10px">Notes</label><input type="text" id="eNotes" value="' + esc(r.notes || '') + '">' +
+    '<div class="actions"><button class="btn danger" id="eDel">🗑 Delete</button><button class="btn" id="eCancel">Cancel</button><button class="btn primary" id="eSave">Save</button></div>');
+  $('eCancel').onclick = closeModal;
+  $('eSave').onclick = function () {
+    var hv = $('eHatched').value.trim();
+    if (!$('eStart').value || !$('eHatch').value || num($('eEggs').value) <= 0) return toast('Week, hatch date and eggs are needed');
+    var rec = Object.assign({}, r, { weekStart: $('eStart').value, weekEnd: $('eEnd').value || addDays($('eStart').value, 6), hatchDate: $('eHatch').value, boxes: num($('eBoxes').value), eggs: num($('eEggs').value), hatched: hv === '' ? '' : num(hv), notes: $('eNotes').value.trim(), updatedAt: Date.now() });
+    upsertLocal(rec); enqueue('saveEntries', [rec]); closeModal(); toast('✓ Saved'); renderAll();
+  };
+  $('eDel').onclick = function () {
+    if (!confirm('Delete the week ' + fmtWeek(r) + '?')) return;
+    state.entries = state.entries.filter(function (e) { return e.id !== r.id; }); saveState();
+    enqueue('deleteEntries', { ids: [r.id] }); closeModal(); toast('Deleted'); renderAll();
+  };
+}
+
+/* ═══════ FORECAST ═══════ */
+function renderForecast() {
+  if (!GC.loading && Date.now() - GC.at > 60000) gcFetch();
+  renderGroups();
+  var R = rates(), rate = useRate(R), t = today(), all = weeks();
+  $('fRate').innerHTML = [['real', 'Real rate · last ' + prefs.window + ' wk (' + pct(R.recent) + ')'], ['all', 'All-time (' + pct(R.all) + ')'], ['hi', prefs.hi + '%'], ['lo', prefs.lo + '%']]
+    .map(function (o) { return '<button class="chip' + (ui.rate === o[0] ? ' on' : '') + '" data-rate="' + o[0] + '">' + o[1] + '</button>'; }).join('');
+  $('fRange').innerHTML = [['all', 'Everything'], ['near', 'Last 12 weeks + coming']].map(function (o) { return '<button class="chip' + (ui.range === o[0] ? ' on' : '') + '" data-range="' + o[0] + '">' + o[1] + '</button>'; }).join('');
+  if (!all.length) { ['cA', 'cB', 'cC', 'cD'].forEach(function (id) { $(id).innerHTML = '<div class="empty">No data yet</div>'; }); $('kpis').innerHTML = ''; return; }
+
+  // KPIs
+  var waiting = all.filter(function (r) { return !counted(r) && r.hatchDate >= addDays(t, -7); });
+  var inc = waiting.reduce(function (s, r) { return s + r.eggs; }, 0), incBoxes = waiting.reduce(function (s, r) { return s + r.boxes; }, 0);
+  var next4 = waiting.filter(function (r) { return r.hatchDate < addDays(t, 28); }), n4 = next4.reduce(function (s, r) { return s + r.eggs; }, 0);
+  var yr = t.slice(0, 4), yEggs = 0, yHatch = 0; all.forEach(function (r) { if (r.weekStart.slice(0, 4) === yr || r.weekEnd.slice(0, 4) === yr) { yEggs += r.eggs; if (counted(r)) yHatch += r.hatched; } });
+  var allEggs = all.reduce(function (s, r) { return s + r.eggs; }, 0), allHatch = all.filter(counted).reduce(function (s, r) { return s + r.hatched; }, 0);
+  $('kpis').innerHTML =
+    kpi(fmtN(inc), 'eggs', 'Incubating now', waiting.length + ' weeks · ' + fmtN(incBoxes) + ' boxes', C_EGGS) +
+    kpi(fmtN(n4 * rate), 'babies', 'Expected next 4 weeks', 'at ' + rateName(R) + '<br>' + prefs.hi + '%: ' + fmtN(n4 * prefs.hi / 100) + ' · ' + prefs.lo + '%: ' + fmtN(n4 * prefs.lo / 100), C_REAL) +
+    kpi(pct(R.recent), '', 'Real hatch rate', 'last ' + R.nRecent + ' weeks · all-time ' + pct(R.all) + '<br>' + (R.recent >= prefs.hi / 100 ? '<span class="good">✓ above ' + prefs.hi + '% target</span>' : R.recent >= prefs.lo / 100 ? '<span class="warn">between ' + prefs.lo + '% and ' + prefs.hi + '%</span>' : '<span class="bad">▼ below ' + prefs.lo + '%</span>'), C_HATCH) +
+    kpi(fmtN(allHatch), 'hatched', 'All time', 'from ' + fmtN(allEggs) + ' eggs collected since ' + fmtShort(all[0].weekStart) + ' ' + all[0].weekStart.slice(0, 4), C_HATCH);
+
+  // chart A — by hatch week
+  var byH = all.slice().sort(function (a, b) { return a.hatchDate < b.hatchDate ? -1 : 1; });
+  if (ui.range === 'near') { var cut = addDays(t, -84); byH = byH.filter(function (r) { return r.hatchDate >= cut; }); }
+  var labA = byH.map(function (r) { return fmtShort(r.hatchDate); });
+  var nowI = markerIndex(byH.map(function (r) { return r.hatchDate; }), t);
+  var lastDone = -1; byH.forEach(function (r, i) { if (counted(r)) lastDone = i; });
+  var sA = [
+    { name: 'Eggs collected (100%)', short: 'Eggs', color: C_EGGS, vals: byH.map(function (r) { return r.eggs; }) },
+    { name: prefs.hi + '% forecast', short: prefs.hi + '%', color: C_HI, dash: true, vals: byH.map(function (r) { return r.eggs * prefs.hi / 100; }) },
+    { name: prefs.lo + '% forecast', short: prefs.lo + '%', color: C_LO, dash: true, vals: byH.map(function (r) { return r.eggs * prefs.lo / 100; }) },
+    { name: 'Forecast at real rate (' + pct(R.recent) + ')', short: 'Real', color: C_REAL, dash: true, width: 2.5, vals: byH.map(function (r) { return counted(r) ? null : r.eggs * R.recent; }) },
+    { name: 'Actually hatched', short: 'Hatched', color: C_HATCH, width: 2.5, vals: byH.map(function (r) { return counted(r) ? r.hatched : null; }) }
+  ];
+  // join the real-rate forecast to the last actual point so the line continues
+  if (lastDone >= 0 && lastDone < byH.length - 1) sA[3].vals[lastDone] = byH[lastDone].hatched;
+  legend('lgA', sA);
+  lineChart($('cA'), { labels: labA, longs: byH.map(function (r) { return 'Hatch ' + fmtDay(r.hatchDate) + ' ' + r.hatchDate.slice(0, 4) + '<br><span style="opacity:.75">eggs collected ' + fmtWeek(r) + ' · ' + r.boxes + ' boxes</span>'; }),
+    series: sA, unit: '', marker: nowI, tall: true, tipExtra: function (i) { var r = byH[i]; return counted(r) ? '<br>Hatch rate: <b>' + pct(r.hatched / r.eggs) + '</b>' : early(r) ? '<br>⚠ hatched entered early — check' : ''; } });
+  var fut = byH.filter(function (r) { return !counted(r) && r.hatchDate >= t; }), futEggs = fut.reduce(function (s, r) { return s + r.eggs; }, 0);
+  $('trA').innerHTML = fut.length ? '<span style="color:' + C_REAL + '">●</span> Still to hatch: <b>' + fmtN(futEggs) + '</b> eggs over ' + fut.length + ' weeks (until ' + fmtDay(fut[fut.length - 1].hatchDate) + ') → about <b>' + fmtN(futEggs * rate) + '</b> babies at ' + rateName(R) + ' <span class="flat">(' + prefs.hi + '%: ' + fmtN(futEggs * prefs.hi / 100) + ' · ' + prefs.lo + '%: ' + fmtN(futEggs * prefs.lo / 100) + ')</span>' : '<span class="flat">No eggs waiting to hatch.</span>';
+
+  // coming up table
+  var up = all.filter(function (r) { return !counted(r) && r.hatchDate >= addDays(t, -7); }).sort(function (a, b) { return a.hatchDate < b.hatchDate ? -1 : 1; });
+  $('sUp').textContent = 'Forecast at ' + rateName(R) + ' · sell dates = ' + prefs.sell1 + ' weeks (7 g) and ' + prefs.sell2 + ' weeks (13 g) after hatching';
+  var tot = { e: 0, f: 0, h: 0, l: 0 };
+  $('tUp').innerHTML = up.length ? '<tr><th>Hatch week</th><th>Eggs from</th><th>Eggs</th><th style="color:' + C_REAL + '">Expected</th><th>' + prefs.hi + '%</th><th>' + prefs.lo + '%</th><th>Sell 7 g</th><th>Sell 13 g</th></tr>' + up.map(function (r) {
+    tot.e += r.eggs; tot.f += r.eggs * rate; tot.h += r.eggs * prefs.hi / 100; tot.l += r.eggs * prefs.lo / 100;
+    return '<tr><td><b>' + fmtDay(r.hatchDate) + '</b></td><td>' + fmtWeek(r) + '</td><td>' + fmtN(r.eggs) + '</td><td><b>' + fmtN(r.eggs * rate) + '</b></td><td>' + fmtN(r.eggs * prefs.hi / 100) + '</td><td>' + fmtN(r.eggs * prefs.lo / 100) + '</td><td>' + fmtShort(sellDate(r, prefs.sell1)) + '</td><td>' + fmtShort(sellDate(r, prefs.sell2)) + '</td></tr>';
+  }).join('') + '<tr class="tot"><td>TOTAL</td><td></td><td>' + fmtN(tot.e) + '</td><td>' + fmtN(tot.f) + '</td><td>' + fmtN(tot.h) + '</td><td>' + fmtN(tot.l) + '</td><td></td><td></td></tr>' : '<tr><td class="empty">No eggs waiting to hatch</td></tr>';
+
+  // chart B — hatch rate per 2-week pair
+  var pr = pairs(all).filter(function (p) { return p.every(counted); });
+  if (ui.range === 'near') pr = pr.slice(-8);
+  var rateVals = pr.map(function (p) { var h = 0, e = 0; p.forEach(function (r) { h += r.hatched; e += r.eggs; }); return e ? h / e * 100 : 0; });
+  var sB = [{ name: 'Hatch rate', short: '', color: C_HATCH, width: 2.5, vals: rateVals }];
+  $('lgB').innerHTML = '<span><span class="sw" style="background:' + C_HATCH + '"></span>Actual hatch rate</span><span><span class="ln2" style="border-color:' + C_HI + '"></span>' + prefs.hi + '% target</span><span><span class="ln2" style="border-color:' + C_LO + '"></span>' + prefs.lo + '%</span><span><span class="ln2" style="border-color:#8a8d91"></span>Average ' + pct(R.all) + '</span>';
+  lineChart($('cB'), { labels: pr.map(function (p) { return fmtShort(p[0].hatchDate); }), longs: pr.map(function (p) { return 'Hatch ' + fmtShort(p[0].hatchDate) + ' – ' + fmtShort(p[p.length - 1].hatchDate) + '<br><span style="opacity:.75">eggs ' + fmtShort(p[0].weekStart) + ' – ' + fmtShort(p[p.length - 1].weekEnd) + '</span>'; }),
+    series: sB, unit: '%', pct: true, yMax: Math.max(100, Math.ceil(Math.max.apply(null, rateVals.concat([0])) / 10) * 10),
+    refs: [{ v: prefs.hi, color: C_HI }, { v: prefs.lo, color: C_LO }, { v: R.all * 100, color: '#8a8d91' }],
+    tipExtra: function (i) { var h = 0, e = 0; pr[i].forEach(function (r) { h += r.hatched; e += r.eggs; }); return '<br>' + fmtN(h) + ' hatched of ' + fmtN(e) + ' eggs'; } });
+  var above = rateVals.filter(function (v) { return v >= prefs.hi; }).length, below = rateVals.filter(function (v) { return v < prefs.lo; }).length;
+  $('trB').innerHTML = '<span class="flat">' + rateVals.length + ' periods · ' + above + ' reached ' + prefs.hi + '% · ' + below + ' were below ' + prefs.lo + '% · best ' + Math.round(Math.max.apply(null, rateVals.concat([0]))) + '% · lowest ' + Math.round(Math.min.apply(null, rateVals.length ? rateVals : [0])) + '%</span>';
+
+  // charts C/D — by collection week
+  var byC = ui.range === 'near' ? all.slice(-12) : all;
+  var labC = byC.map(function (r) { return fmtShort(r.weekStart); }), longC = byC.map(function (r) { return 'Collected ' + fmtWeek(r) + ' ' + r.weekStart.slice(0, 4); });
+  var eggsV = byC.map(function (r) { return r.eggs; }), perBox = byC.map(function (r) { return r.boxes ? r.eggs / r.boxes : null; });
+  var totC = eggsV.reduce(function (a, b) { return a + b; }, 0);
+  $('sC').textContent = fmtN(totC) + ' eggs in ' + byC.length + ' weeks · average ' + fmtN(totC / byC.length) + ' per week';
+  lineChart($('cC'), { labels: labC, longs: longC, series: [{ name: 'Eggs', short: '', color: C_EGGS, vals: eggsV, area: true }], unit: 'eggs', tipExtra: function (i) { return '<br>' + byC[i].boxes + ' boxes'; } });
+  $('trC').innerHTML = trendText(eggsV, 'eggs', 'week');
+  var pbOk = perBox.filter(function (v) { return v != null; });
+  $('sD').textContent = 'eggs ÷ boxes · average ' + (pbOk.length ? (pbOk.reduce(function (a, b) { return a + b; }, 0) / pbOk.length).toFixed(1) : '—') + ' per box';
+  lineChart($('cD'), { labels: labC, longs: longC, series: [{ name: 'Eggs per box', short: '', color: C_EGGS, vals: perBox.map(function (v) { return v == null ? null : Math.round(v * 10) / 10; }) }], unit: 'per box', dec: 1 });
+  $('trD').innerHTML = trendText(pbOk, 'eggs per box', 'week', 1);
+
+  // month table
+  var byM = {}; all.forEach(function (r) { var m = r.weekStart.slice(0, 7); var o = byM[m] = byM[m] || { e: 0, b: 0, h: 0, he: 0, w: 0 }; o.e += r.eggs; o.b += r.boxes; o.w++; if (counted(r)) { o.h += r.hatched; o.he += r.eggs; } });
+  var mk = Object.keys(byM).sort(), maxE = Math.max.apply(null, mk.map(function (k) { return byM[k].e; }));
+  $('tMonth').innerHTML = '<tr><th>Month</th><th>Weeks</th><th>Boxes</th><th style="text-align:left">Eggs collected</th><th>Hatched</th><th>Hatch rate</th></tr>' + mk.map(function (k) {
+    var o = byM[k], rr = o.he ? o.h / o.he : null;
+    return '<tr><td>' + MON[+k.slice(5) - 1] + ' ' + k.slice(0, 4) + '</td><td>' + o.w + '</td><td>' + fmtN(o.b) + '</td><td style="text-align:left"><div class="mbar"><div style="width:' + (o.e / maxE * 100) + '%;background:' + C_EGGS + '"></div><span>' + fmtN(o.e) + '</span></div></td><td>' + (o.he ? fmtN(o.h) + (o.he < o.e ? '<small class="flat"> (part)</small>' : '') : '<span class="flat">waiting</span>') + '</td><td>' + (rr == null ? '—' : rateTag(rr)) + '</td></tr>';
+  }).join('');
+}
+function rateTag(r) { var c = r >= prefs.hi / 100 ? 'good' : r >= prefs.lo / 100 ? 'warn' : 'bad'; return '<span class="' + c + '">' + pct(r) + '</span>'; }
+function kpi(v, u, l, d, c) { return '<div class="kpi" style="border-top:3px solid ' + c + '"><div class="v">' + v + (u ? ' <small>' + u + '</small>' : '') + '</div><div class="l">' + l + '</div><div class="d flat">' + d + '</div></div>'; }
+function legend(id, s) { $(id).innerHTML = s.map(function (x) { return '<span>' + (x.dash ? '<span class="ln2" style="border-color:' + x.color + '"></span>' : '<span class="sw" style="background:' + x.color + '"></span>') + esc(x.name) + '</span>'; }).join(''); }
+function markerIndex(dates, t) {  // fractional position of "today" among sorted dates
+  if (!dates.length || t < dates[0] || t > dates[dates.length - 1]) return null;
+  for (var i = 0; i < dates.length - 1; i++) if (t >= dates[i] && t <= dates[i + 1]) { var span = daysBetween(dates[i], dates[i + 1]) || 1; return i + daysBetween(dates[i], t) / span; }
+  return dates.length - 1;
+}
+function trendText(vals, unit, per, dec) {
+  var n = vals.length; if (n < 4) return '<span class="flat">Need a few more weeks for a trend</span>';
+  var mx = (n - 1) / 2, my = vals.reduce(function (a, b) { return a + b; }, 0) / n, a = 0, b = 0;
+  vals.forEach(function (v, i) { a += (i - mx) * (v - my); b += (i - mx) * (i - mx); });
+  var sl = b ? a / b : 0, f = function (x) { return dec ? x.toFixed(dec) : fmtN(x); };
+  if (!my || Math.abs(sl) / my < 0.01) return '<span class="flat">→ Steady · တည်ငြိမ်</span>';
+  return '<span class="' + (sl > 0 ? 'good' : 'bad') + '">' + (sl > 0 ? '↗ Going up' : '↘ Going down') + '</span> <span class="flat">· about ' + f(Math.abs(sl)) + ' ' + unit + ' per ' + per + ' (' + (sl > 0 ? '+' : '−') + f(Math.abs(sl) * (n - 1)) + ' over the period)</span>';
+}
+function niceStep(raw) { if (raw <= 0) return 1; var p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+
+/* line chart: gaps (null), dashed forecast lines, reference lines, "today" marker, hover tooltip */
+function lineChart(el, cfg) {
+  var labels = cfg.labels, series = cfg.series, n = labels.length;
+  if (!n || !series.length) { el.innerHTML = '<div class="empty">No data for this selection</div>'; return; }
+  var W = Math.max(320, el.clientWidth || 600), H = W < 500 ? (cfg.tall ? 310 : 240) : (cfg.tall ? 300 : 270), L = 44, R = series.length > 1 ? 76 : 44, T = 16, B = 26, pw = W - L - R, ph = H - T - B;
+  var max = 0; series.forEach(function (s) { s.vals.forEach(function (v) { if (v != null) max = Math.max(max, v); }); });
+  (cfg.refs || []).forEach(function (r) { max = Math.max(max, r.v); });
+  if (cfg.yMax) max = Math.max(max, cfg.yMax);
+  var step = niceStep(max / 5) || 1, top = step * Math.ceil(max / step) || 1;
+  if (cfg.yMax && cfg.pct) { top = cfg.yMax; step = top <= 100 ? 25 : 25; }
+  var x = function (i) { return L + (n === 1 ? pw / 2 : pw * i / (n - 1)); }, y = function (v) { return T + ph - v / top * ph; };
+  var yl = function (v) { return cfg.pct ? Math.round(v) + '%' : fmtN(v); };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">';
+  for (var t = 0; t <= top + 1e-9; t += step) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t) + '" y2="' + y(t) + '" stroke="#eceef1"/><text x="' + (L - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end" font-size="10" fill="#65676b">' + yl(t) + '</text>';
+  if (cfg.marker != null) {
+    var mxp = L + (n === 1 ? pw / 2 : pw * cfg.marker / (n - 1));
+    s += '<rect x="' + mxp + '" y="' + T + '" width="' + (W - R - mxp) + '" height="' + ph + '" fill="#f6f8fb"/>';
+    s += '<line x1="' + mxp + '" x2="' + mxp + '" y1="' + (T - 4) + '" y2="' + (T + ph) + '" stroke="#606770" stroke-dasharray="2 3"/><text x="' + (mxp + 4) + '" y="' + (T + 6) + '" font-size="10" font-weight="700" fill="#606770">Today → future</text>';
+  }
+  var every = Math.ceil(n / Math.max(1, Math.floor(pw / 52)));
+  labels.forEach(function (lb, i) { if (i % every === 0) s += '<text x="' + x(i) + '" y="' + (H - 7) + '" text-anchor="middle" font-size="10" fill="#65676b">' + lb + '</text>'; });
+  s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + (T + ph) + '" y2="' + (T + ph) + '" stroke="#bcc0c4"/>';
+  (cfg.refs || []).forEach(function (r) { s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(r.v) + '" y2="' + y(r.v) + '" stroke="' + r.color + '" stroke-width="1.5" stroke-dasharray="5 4"/>'; });
+  var ends = [];
+  series.forEach(function (se) {
+    var segs = [], cur = [];
+    se.vals.forEach(function (v, i) { if (v == null) { if (cur.length) segs.push(cur); cur = []; } else cur.push([x(i), y(v)]); });
+    if (cur.length) segs.push(cur);
+    if (se.area) segs.forEach(function (g) { s += '<polygon points="' + g[0][0] + ',' + (T + ph) + ' ' + g.map(function (p) { return p.join(','); }).join(' ') + ' ' + g[g.length - 1][0] + ',' + (T + ph) + '" fill="' + se.color + '" opacity=".10"/>'; });
+    segs.forEach(function (g) { s += '<polyline fill="none" stroke="' + se.color + '" stroke-width="' + (se.width || 2) + '" stroke-linejoin="round" stroke-linecap="round"' + (se.dash ? ' stroke-dasharray="6 4"' : '') + ' points="' + g.map(function (p) { return p.join(','); }).join(' ') + '"/>'; });
+    if (n <= 45 && !se.dash) se.vals.forEach(function (v, i) { if (v != null) s += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="' + (n <= 16 ? 4 : 3) + '" fill="' + se.color + '" stroke="#fff" stroke-width="1.5"/>'; });
+    var li = -1; se.vals.forEach(function (v, i) { if (v != null) li = i; });
+    if (li === n - 1) ends.push({ y: y(se.vals[li]), name: (se.short ? se.short + ' ' : '') + (cfg.pct ? Math.round(se.vals[li]) + '%' : cfg.dec ? se.vals[li].toFixed(cfg.dec) : fmtN(se.vals[li])), color: se.color });
+  });
+  ends.sort(function (a, b) { return a.y - b.y; });
+  for (var i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 12) ends[i].y = ends[i - 1].y + 12;
+  var lim = T + ph + 2;
+  if (ends.length && ends[ends.length - 1].y > lim) { ends[ends.length - 1].y = lim; for (var k = ends.length - 2; k >= 0; k--) if (ends[k + 1].y - ends[k].y < 12) ends[k].y = ends[k + 1].y - 12; }
+  ends.forEach(function (e) { s += '<rect x="' + (W - R + 4) + '" y="' + (e.y - 3) + '" width="3" height="6" rx="1" fill="' + e.color + '"/><text x="' + (W - R + 10) + '" y="' + (e.y + 4) + '" font-size="10.5" font-weight="700" fill="#1c1e21">' + e.name + '</text>'; });
+  var slot = n === 1 ? pw : pw / (n - 1);
+  for (var j = 0; j < n; j++) s += '<rect class="hit" data-i="' + j + '" x="' + (x(j) - slot / 2) + '" y="' + T + '" width="' + slot + '" height="' + ph + '" fill="transparent"/>';
+  s += '<line class="cross" x1="0" x2="0" y1="' + T + '" y2="' + (T + ph) + '" stroke="#8a8d91" stroke-dasharray="3 3" style="display:none"/></svg><div class="tip"></div>';
+  el.innerHTML = s;
+  var tip = el.querySelector('.tip'), cross = el.querySelector('.cross'), svg = el.querySelector('svg');
+  el.querySelectorAll('.hit').forEach(function (r) {
+    function show() {
+      var i = +r.dataset.i;
+      tip.innerHTML = '<b>' + cfg.longs[i] + '</b>' + series.filter(function (se) { return se.vals[i] != null; }).map(function (se) {
+        var v = se.vals[i]; return '<br><span class="sw" style="background:' + se.color + '"></span>' + esc(se.name) + ': <b>' + (cfg.pct ? v.toFixed(1) + '%' : cfg.dec ? v.toFixed(cfg.dec) : fmtN(v)) + '</b>';
+      }).join('') + (cfg.tipExtra ? cfg.tipExtra(i) : '');
+      tip.style.opacity = 1;
+      var sc = svg.getBoundingClientRect().width / W, px = x(i) * sc, tw = tip.offsetWidth, ww = el.clientWidth;
+      tip.style.left = Math.max(0, Math.min(ww - tw, px + 12 > ww - tw ? px - tw - 12 : px + 12)) + 'px'; tip.style.top = '0px';
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.style.display = '';
+    }
+    r.addEventListener('mouseenter', show); r.addEventListener('touchstart', show, { passive: true });
+  });
+  svg.addEventListener('mouseleave', function () { tip.style.opacity = 0; cross.style.display = 'none'; });
+}
+
+/* ═══════ TABLE (sheet layout) ═══════ */
+function renderTable() {
+  var all = weeks(), R = rates();
+  if (!all.length) { $('tSheet').innerHTML = '<tr><td class="empty">No weeks yet</td></tr>'; return; }
+  var h = '<tr><th>Date collected eggs<br><small>(1 week)</small></th><th>Expected hatch</th><th>Boxes</th><th>Actual hatched</th><th>Rate</th><th>Total 100%</th><th>' + prefs.hi + '%</th><th>' + prefs.lo + '%</th><th>Sell ' + prefs.sell1 + ' wk<br><small>7 g</small></th><th>Sell ' + prefs.sell2 + ' wk<br><small>13 g</small></th><th></th></tr>';
+  var G = { b: 0, h: 0, he: 0, e: 0 };
+  pairs(all).forEach(function (p) {
+    var S = { b: 0, h: 0, he: 0, e: 0, any: false };
+    p.forEach(function (r) {
+      S.b += r.boxes; S.e += r.eggs; if (counted(r)) { S.h += r.hatched; S.he += r.eggs; S.any = true; }
+      var hv = hasHatch(r) ? fmtN(r.hatched) + (early(r) ? ' <span class="badge red" title="Entered before the hatch date">⚠ check</span>' : '') : (r.hatchDate < today() ? '<span class="badge amber">needed</span>' : '<span class="flat">—</span>');
+      h += '<tr' + (r.hatchDate >= today() && !hasHatch(r) ? ' class="future"' : '') + '><td>' + fmtWeek(r) + ' <small class="flat">' + r.weekStart.slice(2, 4) + '</small></td><td>' + fmtDay(r.hatchDate) + '</td><td>' + fmtN(r.boxes) + '</td><td>' + hv + '</td><td>' + (counted(r) ? rateTag(r.hatched / r.eggs) : '') + '</td><td><b>' + fmtN(r.eggs) + '</b></td><td>' + fmtN(r.eggs * prefs.hi / 100) + '</td><td>' + fmtN(r.eggs * prefs.lo / 100) + '</td><td>' + fmtShort(sellDate(r, prefs.sell1)) + '</td><td>' + fmtShort(sellDate(r, prefs.sell2)) + '</td><td><button class="btn sm" data-edit="' + r.id + '">✏️</button></td></tr>';
+    });
+    G.b += S.b; G.e += S.e; G.h += S.h; G.he += S.he;
+    h += '<tr class="pair"><td>EVERY 2 WEEKS</td><td>HATCH</td><td>' + fmtN(S.b) + '</td><td>' + (S.any ? fmtN(S.h) : '') + '</td><td>' + (S.he ? rateTag(S.h / S.he) : '') + '</td><td>' + fmtN(S.e) + '</td><td>' + fmtN(S.e * prefs.hi / 100) + '</td><td>' + fmtN(S.e * prefs.lo / 100) + '</td><td></td><td></td><td></td></tr>';
+  });
+  h += '<tr class="tot"><td>TOTAL</td><td>' + all.length + ' weeks</td><td>' + fmtN(G.b) + '</td><td>' + fmtN(G.h) + '</td><td>' + (G.he ? pct(G.h / G.he) : '') + '</td><td>' + fmtN(G.e) + '</td><td>' + fmtN(G.e * prefs.hi / 100) + '</td><td>' + fmtN(G.e * prefs.lo / 100) + '</td><td></td><td></td><td></td></tr>';
+  $('tSheet').innerHTML = h;
+}
+function exportCsv() {
+  var rows = [['Week start', 'Week end', 'Expected hatch', 'Boxes', 'Actual hatched', 'Hatch rate', 'Total 100%', prefs.hi + '%', prefs.lo + '%', 'Sell ' + prefs.sell1 + ' wk (7 g)', 'Sell ' + prefs.sell2 + ' wk (13 g)', 'Notes']];
+  weeks().forEach(function (r) { rows.push([r.weekStart, r.weekEnd, r.hatchDate, r.boxes, r.hatched, counted(r) ? (r.hatched / r.eggs * 100).toFixed(1) + '%' : '', r.eggs, r.eggs * prefs.hi / 100, r.eggs * prefs.lo / 100, sellDate(r, prefs.sell1), sellDate(r, prefs.sell2), r.notes || '']); });
+  var csv = rows.map(function (r) { return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(','); }).join('\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'SRR_egg_hatch_forecast_' + today() + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 300);
+}
+
+/* ═══════ settings ═══════ */
+function settings() {
+  openModal('<h3 style="margin:0 0 8px">⚙ Settings</h3>' +
+    '<label class="l">Apps Script URL (/exec)</label><input type="url" id="sUrl" value="' + esc(prefs.url || CONFIG.APPS_SCRIPT_URL) + '">' +
+    '<div class="grid2" style="margin-top:10px">' +
+    '<div><label class="l">Days from week start to hatch</label><input type="number" id="sDays" value="' + prefs.hatchDays + '"></div>' +
+    '<div><label class="l">Real rate uses last … weeks</label><input type="number" id="sWin" min="2" value="' + prefs.window + '"></div>' +
+    '<div><label class="l">High forecast %</label><input type="number" id="sHi" value="' + prefs.hi + '"></div>' +
+    '<div><label class="l">Low forecast %</label><input type="number" id="sLo" value="' + prefs.lo + '"></div>' +
+    '<div><label class="l">Sell 7 g after … weeks</label><input type="number" id="sS1" value="' + prefs.sell1 + '"></div>' +
+    '<div><label class="l">Sell 13 g after … weeks</label><input type="number" id="sS2" value="' + prefs.sell2 + '"></div></div>' +
+    '<div class="hint">' + state.entries.length + ' weeks on this device · ' + (state.queue.length ? state.queue.length + ' waiting to upload' : 'all uploaded') + (lastErr ? '<br>Last error: ' + esc(lastErr) : '') + '<br>' + APP_VERSION + '</div>' +
+    '<div class="actions"><button class="btn" id="sSync">🔄 Sync now</button><button class="btn" id="sCancel">Close</button><button class="btn primary" id="sSave">Save</button></div>');
+  $('sCancel').onclick = closeModal;
+  $('sSync').onclick = function () { closeModal(); pull(true).then(function () { toast(lastErr ? 'Sync error: ' + esc(lastErr) : '✓ Up to date'); }); };
+  $('sSave').onclick = function () {
+    prefs.url = $('sUrl').value.trim() === CONFIG.APPS_SCRIPT_URL ? '' : $('sUrl').value.trim();
+    prefs.hatchDays = num($('sDays').value) || 68; prefs.window = Math.max(2, num($('sWin').value) || 8);
+    prefs.hi = num($('sHi').value) || 75; prefs.lo = num($('sLo').value) || 50; prefs.sell1 = num($('sS1').value) || 3; prefs.sell2 = num($('sS2').value) || 5;
+    savePrefs(); closeModal(); renderAll(); pull(true);
+  };
+}
+
+/* ═══════ GROUPS COMPARED (data from the Egg & Hatchlings Overview app) ═══════
+   Reads the BD daily entries + their boxes (group on each box) from that app's
+   Sheet. Both apps live on siamreptileranch.github.io, so the copy that app keeps
+   on this phone (srr_eggs_bd) is shown first, then refreshed from the Sheet. */
+var EGG_APP_URL = 'https://script.google.com/macros/s/AKfycbzyBsKSsKUqYYeLfWeOfgyDEzSV-UNnrthVq4DRfmGi2tNvVr4W5rNv9wg0xeAmbbcm/exec';
+var EGG_APP_KEY = 'srr_eggs_bd';
+var GC_GROUPS = ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'Unknown', 'No box info'];
+var GC_COL = { G1: '#1877f2', G2: '#0e9f6e', G3: '#7c3aed', G4: '#e8590c', G5: '#d6336c', G6: '#0891b2', Unknown: '#6b7280', 'No box info': '#b0b3b8' };
+var GC_MY = { Unknown: 'မသိ', 'No box info': 'သေတ္တာ မမှတ်' };
+var GC_PERIODS = [
+  { k: 'day', l: 'Daily', my: 'နေ့စဉ်', n: 30, note: 'last 30 days', unit: 'day' },
+  { k: 'week', l: 'Weekly', my: 'အပတ်စဉ်', n: 26, note: 'last 26 weeks', unit: 'week' },
+  { k: 'month', l: 'Monthly', my: 'လစဉ်', n: 12, note: 'last 12 months', unit: 'month' },
+  { k: 'year', l: 'Yearly', my: 'နှစ်စဉ်', n: 0, note: 'every year', unit: 'year' }
+];
+var GC_METRICS = [
+  { k: 'boxes', l: '📦 Egg boxes', my: 'ဥသေတ္တာ' },
+  { k: 'good', l: '✅ Good eggs', my: 'ကောင်းသောဥ' },
+  { k: 'all', l: '🥚 All eggs', my: 'ဥ အားလုံး' },
+  { k: 'bad', l: '❌ Bad eggs', my: 'မကောင်းသောဥ' },
+  { k: 'dud', l: '⚪ Dud eggs', my: 'ဥပျက်' }
+];
+var GC = { bd: null, at: 0, err: '', loading: false, period: 'day', metric: 'boxes', total: false, hide: {} };
+
+function gcLocal() { try { var a = JSON.parse(localStorage.getItem(EGG_APP_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function gcFetch() {
+  if (GC.loading || !navigator.onLine) return;
+  GC.loading = true;
+  fetch(EGG_APP_URL + '?action=list&_=' + Date.now(), { redirect: 'follow' }).then(function (r) { return r.text(); }).then(function (txt) {
+    var res = JSON.parse(txt);
+    if (!res || res.ok !== true || !Array.isArray(res.bd)) throw new Error('bad response');
+    if (!res.bd.length && GC.bd && GC.bd.length) return;   // cold-start guard: never wipe what we have
+    var byEntry = {};
+    (res.boxes || []).forEach(function (b) { if (b && b.entryId) (byEntry[b.entryId] = byEntry[b.entryId] || []).push(b); });
+    var map = {};
+    res.bd.forEach(function (e) { if (!e || !e.id) return; e.date = String(e.date || '').slice(0, 10); if (byEntry[e.id]) e.boxes = byEntry[e.id]; map[e.id] = e; });
+    // entries on this phone not yet in the Sheet (or with more boxes) are kept
+    gcLocal().forEach(function (e) { if (!e || !e.id) return; var r = map[e.id]; if (!r || (e.boxes || []).length > (r.boxes || []).length) map[e.id] = e; });
+    GC.bd = Object.keys(map).map(function (k) { return map[k]; });
+    GC.at = Date.now(); GC.err = '';
+  }).catch(function (e) { GC.err = String(e && e.message || e); })
+    .then(function () { GC.loading = false; if (ui.tab === 'forecast') renderGroups(); });
+}
+// one record per collection day (latest save of that date), split by group
+function gcDays() {
+  var src = GC.bd || gcLocal(), by = {};
+  src.forEach(function (e) { if (!e || !e.date) return; var d = String(e.date).slice(0, 10); if (!by[d] || String(e.id) > String(by[d].id)) by[d] = e; });
+  return Object.keys(by).sort().map(function (d) {
+    var e = by[d], g = {}, gBad = {}, gDud = {}, gBoxes = {}, sG = 0, sB = 0, sD = 0;
+    (e.boxes || []).forEach(function (b) {
+      var k = b.group || 'Unknown';
+      g[k] = (g[k] || 0) + num(b.good); gBad[k] = (gBad[k] || 0) + num(b.bad); gDud[k] = (gDud[k] || 0) + num(b.dud); gBoxes[k] = (gBoxes[k] || 0) + 1;
+      sG += num(b.good); sB += num(b.bad); sD += num(b.dud);
+    });
+    var good = num(e.goodEggs) || (num(e.goodEggsUC) + num(e.goodEggsSpecial));
+    var bad = num(e.badEggs) || (num(e.badEggsUC) + num(e.badEggsSpecial));
+    var dud = num(e.dudEggs) || (num(e.dudEggsUC) + num(e.dudEggsSpecial));
+    var tb = num(e.totalBoxes) || (num(e.ucEggBoxes) + num(e.specialEggBoxes) + num(e.dudBoxes)), cards = (e.boxes || []).length;
+    // days saved with totals but without (all) box cards → "No box info"
+    var NB = 'No box info';
+    if (good > sG) g[NB] = (g[NB] || 0) + good - sG;
+    if (bad > sB) gBad[NB] = (gBad[NB] || 0) + bad - sB;
+    if (dud > sD) gDud[NB] = (gDud[NB] || 0) + dud - sD;
+    if (tb > cards) gBoxes[NB] = (gBoxes[NB] || 0) + tb - cards;
+    return { date: d, g: g, gBad: gBad, gDud: gDud, gBoxes: gBoxes };
+  });
+}
+function gcVal(e, k, m) {
+  if (m === 'boxes') return e.gBoxes[k] || 0;
+  if (m === 'good') return e.g[k] || 0;
+  if (m === 'bad') return e.gBad[k] || 0;
+  if (m === 'dud') return e.gDud[k] || 0;
+  return (e.g[k] || 0) + (e.gBad[k] || 0) + (e.gDud[k] || 0);
+}
+function gcBucket(d, p) { return p === 'day' ? d : p === 'week' ? mondayOf(d) : p === 'month' ? d.slice(0, 7) : d.slice(0, 4); }
+function gcKeys(E, p) {
+  var t = today(), per = GC_PERIODS.filter(function (x) { return x.k === p; })[0], keys = [];
+  if (p === 'day') for (var i = per.n - 1; i >= 0; i--) keys.push(addDays(t, -i));
+  else if (p === 'week') { var w = mondayOf(t); for (var j = per.n - 1; j >= 0; j--) keys.push(addDays(w, -7 * j)); }
+  else if (p === 'month') { var d = pd(t.slice(0, 7) + '-01'); d.setMonth(d.getMonth() - (per.n - 1)); for (var m = 0; m < per.n; m++) { keys.push(ymd(d).slice(0, 7)); d.setMonth(d.getMonth() + 1); } }
+  else { var y0 = E.length ? +E[0].date.slice(0, 4) : +t.slice(0, 4), y1 = +t.slice(0, 4); for (var y = y0; y <= y1; y++) keys.push(String(y)); }
+  return keys;
+}
+function gcLabel(k, p) { return p === 'day' || p === 'week' ? fmtShort(k) : p === 'month' ? MON[+k.slice(5) - 1] + ' ' + k.slice(2, 4) : k; }
+function gcLong(k, p) {
+  if (p === 'day') return fmtDay(k) + ' ' + k.slice(0, 4);
+  if (p === 'week') return 'Week ' + fmtShort(k) + ' – ' + fmtShort(addDays(k, 6)) + ' ' + k.slice(0, 4);
+  if (p === 'month') return MON[+k.slice(5) - 1] + ' ' + k.slice(0, 4);
+  return k;
+}
+function renderGroups() {
+  if (!$('cG')) return;
+  var p = GC.period, per = GC_PERIODS.filter(function (x) { return x.k === p; })[0], met = GC_METRICS.filter(function (x) { return x.k === GC.metric; })[0];
+  $('gcPeriod').innerHTML = GC_PERIODS.map(function (x) { return '<button class="chip' + (p === x.k ? ' on' : '') + '" data-gcp="' + x.k + '">' + x.l + ' <span class="my" style="font-weight:500;font-size:11px">' + x.my + '</span></button>'; }).join('');
+  $('gcMetric').innerHTML = GC_METRICS.map(function (x) { return '<button class="chip' + (GC.metric === x.k ? ' on' : '') + '" data-gcm="' + x.k + '">' + x.l + ' <span class="my" style="font-weight:500;font-size:11px">' + x.my + '</span></button>'; }).join('');
+  var E = gcDays(), keys = gcKeys(E, p), pos = {}, cur = gcBucket(today(), p);
+  keys.forEach(function (k, i) { pos[k] = i; });
+  var S = {}, active = keys.map(function () { return 0; });
+  GC_GROUPS.forEach(function (k) { S[k] = keys.map(function () { return 0; }); });
+  E.forEach(function (e) { var i = pos[gcBucket(e.date, p)]; if (i === undefined) return; active[i] = 1; GC_GROUPS.forEach(function (k) { S[k][i] += gcVal(e, k, GC.metric); }); });
+  var groups = GC_GROUPS.filter(function (k) { return S[k].some(function (v) { return v > 0; }); });
+  $('gcGroups').innerHTML = groups.map(function (k) {
+    var off = GC.hide[k];
+    return '<button class="chip" data-gcg="' + esc(k) + '" style="' + (off ? 'opacity:.45' : 'background:' + GC_COL[k] + ';border-color:' + GC_COL[k] + ';color:#fff') + '">' + (off ? '' : '✓ ') + esc(k) + '</button>';
+  }).join('') + (groups.length ? '<button class="chip' + (GC.total ? ' on' : '') + '" data-gct="1">' + (GC.total ? '✓ ' : '＋ ') + 'Total line <span class="my" style="font-weight:500;font-size:11px">စုစုပေါင်း</span></button>' : '');
+  var src = GC.bd ? 'Live from the Egg &amp; Hatchlings Sheet · updated ' + pad(new Date(GC.at).getHours()) + ':' + pad(new Date(GC.at).getMinutes())
+    : GC.loading ? 'Loading from the Egg &amp; Hatchlings Sheet… <span class="my">ဒေတာ ရယူနေသည်</span>'
+    : (E.length ? 'Showing the copy saved on this phone' : 'Could not reach the Egg &amp; Hatchlings Sheet') + (GC.err ? ' — will retry' : '');
+  $('gcNote').innerHTML = per.note + (p === 'week' ? ' (each point = week starting Monday)' : '') + ' · tap a group to hide or show its line · ' + src;
+  var shown = groups.filter(function (k) { return !GC.hide[k]; });
+  if (!groups.length) {
+    $('cG').innerHTML = '<div class="empty">No ' + esc(met.l.replace(/^\S+\s/, '').toLowerCase()) + ' logged in the ' + per.note + '.<br><span class="my">ဤကာလအတွင်း မှတ်တမ်း မရှိပါ</span></div>';
+    $('trG').innerHTML = ''; $('tG').innerHTML = ''; $('gcFoot').innerHTML = ''; return;
+  }
+  var total = keys.map(function (_, i) { return groups.reduce(function (s, k) { return s + S[k][i]; }, 0); });
+  var series = shown.map(function (k) { return { name: k, short: k, color: GC_COL[k], width: 2.25, vals: S[k] }; });
+  if (GC.total) series.push({ name: 'All groups', short: 'Total', color: '#1c1e21', dash: true, width: 2, vals: total });
+  lineChart($('cG'), { labels: keys.map(function (k) { return gcLabel(k, p); }), longs: keys.map(function (k) { return gcLong(k, p) + (k === cur ? ' <span style="opacity:.75">(so far)</span>' : ''); }),
+    series: series, unit: '', tipExtra: function (i) { return GC.total ? '' : '<br>All groups: <b>' + fmtN(total[i]) + '</b>'; } });
+  var done = keys[keys.length - 1] === cur ? total.slice(0, -1) : total;   // leave out the unfinished day/week/month/year
+  $('trG').innerHTML = '<span class="flat">' + esc(met.l.replace(/^\S+\s/, '')) + ', all groups (finished ' + per.unit + 's only): </span>' + trendText(done, met.l.replace(/^\S+\s/, '').toLowerCase(), per.unit);
+  var grand = total.reduce(function (a, b) { return a + b; }, 0), nAct = active.reduce(function (a, b) { return a + b; }, 0), ci = keys.indexOf(cur), u = per.unit;
+  $('tG').innerHTML = '<tr><th>Group · <span class="my">အုပ်စု</span></th><th>Total</th><th>Share</th><th>Avg per ' + u + ' collected</th><th>Best ' + u + '</th><th>This ' + u + '</th></tr>' +
+    groups.map(function (k) {
+      var s = S[k], tot = s.reduce(function (a, b) { return a + b; }, 0), bi = 0;
+      s.forEach(function (v, i) { if (v > s[bi]) bi = i; });
+      return '<tr' + (GC.hide[k] ? ' style="opacity:.45"' : '') + '><td><span class="sw" style="background:' + GC_COL[k] + '"></span><b>' + esc(k) + '</b>' + (GC_MY[k] ? ' <small class="my flat">' + GC_MY[k] + '</small>' : '') + '</td><td><b>' + fmtN(tot) + '</b></td><td>' + (grand ? pct(tot / grand) : '—') + '</td><td>' + (nAct ? (tot / nAct).toFixed(1) : '—') + '</td><td>' + (s[bi] > 0 ? fmtN(s[bi]) + ' <small class="flat">' + gcLabel(keys[bi], p) + '</small>' : '—') + '</td><td>' + fmtN(ci >= 0 ? s[ci] : 0) + '</td></tr>';
+    }).join('') +
+    '<tr class="tot"><td>TOTAL</td><td>' + fmtN(grand) + '</td><td>100%</td><td>' + (nAct ? (grand / nAct).toFixed(1) : '—') + '</td><td></td><td>' + fmtN(ci >= 0 ? total[ci] : 0) + '</td></tr>';
+  $('gcFoot').innerHTML = '"Avg per ' + u + ' collected" only counts ' + u + 's when eggs were collected.' + (groups.indexOf('No box info') >= 0 ? ' "No box info" = days saved with totals but without box cards, so the group is not known.' : '') + ' <span class="my">Egg &amp; Hatchlings Overview ရှိ ဥသေတ္တာကတ်များမှ ယူထားသည်</span>';
+}
+
+/* ═══════ wiring ═══════ */
+function showTab(t) {
+  ui.tab = t;
+  document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === t); });
+  ['enter', 'forecast', 'table'].forEach(function (k) { $('tab-' + k).style.display = k === t ? '' : 'none'; });
+  renderAll(); window.scrollTo(0, 0);
+}
+function renderAll() {
+  if (ui.tab === 'enter') { renderDue(); renderPreview(); }
+  if (ui.tab === 'forecast') renderForecast();
+  if (ui.tab === 'table') renderTable();
+  pill();
+}
+function bind() {
+  document.querySelectorAll('.tab').forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
+  $('btnSettings').onclick = settings;
+  $('modalBg').addEventListener('click', function (e) { if (e.target === $('modalBg')) closeModal(); });
+  $('fStart').addEventListener('change', function () { if ($('fStart').value) fillForm($('fStart').value); });
+  ['fBoxes', 'fEggs', 'fHatch', 'fEnd'].forEach(function (id) { $(id).addEventListener('input', renderPreview); });
+  $('btnSaveWeek').onclick = saveWeek;
+  $('btnClear').onclick = function () { fillForm(defaultStart()); };
+  $('dueList').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-savehatch]'); if (b) { saveHatch(b.dataset.savehatch, document.querySelector('[data-hatch="' + b.dataset.savehatch + '"]').value); return; }
+    var a = e.target.closest('[data-edit]'); if (a) { e.preventDefault(); editWeek(a.dataset.edit); }
+  });
+  $('dueList').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset.hatch) saveHatch(e.target.dataset.hatch, e.target.value); });
+  $('otherWeek').addEventListener('change', function () { var v = $('otherWeek').value; if (v) { editWeek(v); $('otherWeek').value = ''; } });
+  $('fRate').addEventListener('click', function (e) { var b = e.target.closest('[data-rate]'); if (b) { ui.rate = b.dataset.rate; renderForecast(); } });
+  $('fRange').addEventListener('click', function (e) { var b = e.target.closest('[data-range]'); if (b) { ui.range = b.dataset.range; renderForecast(); } });
+  $('tSheet').addEventListener('click', function (e) { var b = e.target.closest('[data-edit]'); if (b) editWeek(b.dataset.edit); });
+  $('btnCsv').onclick = exportCsv;
+  $('gcCard').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-gcp],[data-gcm],[data-gcg],[data-gct]'); if (!b) return;
+    if (b.dataset.gcp) GC.period = b.dataset.gcp;
+    else if (b.dataset.gcm) GC.metric = b.dataset.gcm;
+    else if (b.dataset.gcg) GC.hide[b.dataset.gcg] = !GC.hide[b.dataset.gcg];
+    else GC.total = !GC.total;
+    renderGroups();
+  });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(false); });
+  window.addEventListener('focus', function () { pull(false); });
+  window.addEventListener('online', function () { pull(false); });
+  window.addEventListener('offline', pill);
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { if (ui.tab === 'forecast') renderForecast(); }, 150); });
+}
+function init() {
+  load();
+  bind(); fillForm(defaultStart()); renderAll(); pill();
+  pull(true).then(function () { if (!$('fEggs').value && !ui.editId) fillForm(defaultStart()); });
+  setInterval(ping, CONFIG.PING_MS);
+}
+init();
+</script>
+</body>
+</html>
